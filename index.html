@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Healthcare Assistant</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            background-color: #f4f6f9;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: #1e88e5;
+            color: white;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+        }
+
+        .sidebar button, .sidebar select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .sidebar button {
+            background: white;
+            color: #1e88e5;
+            font-weight: bold;
+        }
+
+        .sidebar button:hover {
+            background: #e3f2fd;
+        }
+
+        /* Main Chat Area */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 70%;
+        }
+
+        .user {
+            background: #c8e6c9;
+            align-self: flex-end;
+        }
+
+        .bot {
+            background: #ffffff;
+            border: 1px solid #ddd;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #ddd;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .input-area button {
+            margin-left: 10px;
+            padding: 10px 20px;
+            border: none;
+            background: #1e88e5;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .input-area button:hover {
+            background: #1565c0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>Health Assistant</h2>
+
+        <label>Select Region:</label>
+        <select id="region">
+            <option value="India">India</option>
+            <option value="Telangana">Telangana</option>
+            <option value="Odisha">Odisha</option>
+        </select>
+
+        <button onclick="getUpdates('alerts')">Health Alerts</button>
+        <button onclick="getUpdates('schemes')">Government Schemes</button>
+        <button onclick="getUpdates('faq')">Health FAQs</button>
+
+        <label>Select Language:</label>
+        <select id="language">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Telugu">Telugu</option>
+        </select>
+    </div>
+
+    <!-- Main Chat -->
+    <div class="main">
+        <div class="chat-container" id="chatContainer"></div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type your health question...">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+<script>
+function appendMessage(text, sender) {
+    const chatContainer = document.getElementById("chatContainer");
+    const msgDiv = document.createElement("div");
+    msgDiv.classList.add("message", sender);
+    msgDiv.innerHTML = text;
+    chatContainer.appendChild(msgDiv);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById("userInput");
+    const language = document.getElementById("language").value;
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    appendMessage(message, "user");
+    input.value = "";
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: message, language: language })
+    })
+    .then(response => response.json())
+    .then(data => {
+        appendMessage(data.response, "bot");
+    })
+    .catch(error => {
+        appendMessage("⚠️ Error connecting to server.", "bot");
+    });
+}
+
+function getUpdates(type) {
+    const region = document.getElementById("region").value;
+
+    fetch("/updates", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ type: type, region: region })
+    })
+    .then(response => response.json())
+    .then(data => {
+        appendMessage(data.response, "bot");
+    })
+    .catch(error => {
+        appendMessage("⚠️ Error fetching updates.", "bot");
+    });
+}
+</script>
+
+</body>
+</html>
